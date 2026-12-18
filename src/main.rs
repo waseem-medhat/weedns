@@ -1,4 +1,4 @@
-//! Main entry point for WeeDNS
+//! Main entry point for `WeeDNS`
 mod domain;
 mod header;
 mod message;
