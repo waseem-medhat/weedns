@@ -20,7 +20,7 @@ struct Args {
     domain: String,
 
     /// Record type
-    #[arg(value_enum)]
+    #[arg(value_enum, ignore_case = true)]
     record_type: RecordType,
 
     /// Enable trace mode where the tool sends iterative queries instead of delegating recursion to

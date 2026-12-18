@@ -7,6 +7,7 @@ Includes:
 - Stub (default) and trace (`--trace`) modes
 - Parsing of raw DNS messages
 - Currently supported records: A, AAAA, NS, SOA
+- UDP (default) and TCP (`--tcp`) based lookup
 
 ## Usage
 
