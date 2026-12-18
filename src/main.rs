@@ -3,6 +3,7 @@ mod domain;
 mod header;
 mod message;
 mod question;
+mod resolv_conf;
 mod resolver;
 mod resource_record;
 
@@ -10,8 +11,7 @@ use clap::Parser;
 
 use crate::{resolver::Resolver, resource_record::RecordType};
 
-const ADDR_GOOGLE_DNS: &str = "8.8.8.8:53";
-const ADDR_ROOT_DNS: &str = "198.41.0.4:53";
+const IP_ROOT_DNS: &str = "198.41.0.4";
 
 #[derive(Parser)]
 struct Args {
@@ -36,13 +36,14 @@ struct Args {
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
 
-    let addr = if args.trace {
-        ADDR_ROOT_DNS
+    let nameserver_ip = if args.trace {
+        String::from(IP_ROOT_DNS)
     } else {
-        ADDR_GOOGLE_DNS
+        let resolv_conf_addrs = resolv_conf::get_addrs();
+        format!("{}:53", resolv_conf_addrs[0])
     };
 
-    let mut resolver = Resolver::new(addr.to_string(), args.tcp, args.trace)?;
+    let mut resolver = Resolver::new(nameserver_ip, args.tcp, args.trace)?;
     let (response, _resp_bytes) = resolver.resolve(&args.domain, &args.record_type)?;
 
     let res_header = response.header();
