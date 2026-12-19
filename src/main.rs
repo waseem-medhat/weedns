@@ -7,11 +7,11 @@ mod resolv_conf;
 mod resolver;
 mod resource_record;
 
+use std::net::SocketAddr;
+
 use clap::Parser;
 
 use crate::{resolver::Resolver, resource_record::RecordType};
-
-const IP_ROOT_DNS: &str = "198.41.0.4";
 
 #[derive(Parser)]
 struct Args {
@@ -37,10 +37,11 @@ fn main() -> anyhow::Result<()> {
     let args = Args::parse();
 
     let nameserver_ip = if args.trace {
-        String::from(IP_ROOT_DNS)
+        let named_root_addrs = resolv_conf::from_named_root();
+        SocketAddr::from((named_root_addrs[0], 53))
     } else {
-        let resolv_conf_addrs = resolv_conf::get_addrs();
-        format!("{}:53", resolv_conf_addrs[0])
+        let resolv_conf_addrs = resolv_conf::from_resolv_conf();
+        SocketAddr::from((resolv_conf_addrs[0], 53))
     };
 
     let mut resolver = Resolver::new(nameserver_ip, args.tcp, args.trace)?;

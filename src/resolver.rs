@@ -1,6 +1,6 @@
 use std::{
     io::{Read, Write},
-    net::{TcpStream, UdpSocket},
+    net::{SocketAddr, TcpStream, UdpSocket},
 };
 
 use anyhow::{Context, anyhow, bail};
@@ -12,7 +12,7 @@ use crate::{
 
 /// The main struct responsible for running the queries
 pub struct Resolver {
-    target: String,
+    target: SocketAddr,
     conn: ResolverConn,
     trace: bool,
 }
@@ -23,9 +23,9 @@ enum ResolverConn {
 }
 
 impl Resolver {
-    pub fn new(addr: String, use_tcp: bool, trace: bool) -> anyhow::Result<Self> {
+    pub fn new(addr: SocketAddr, use_tcp: bool, trace: bool) -> anyhow::Result<Self> {
         if use_tcp {
-            let stream = TcpStream::connect(&addr).context("couldn't connect tcp")?;
+            let stream = TcpStream::connect(addr).context("couldn't connect tcp")?;
             let resolver = Self {
                 target: addr,
                 conn: ResolverConn::Tcp(stream),
@@ -79,7 +79,6 @@ impl Resolver {
                     .ok_or(anyhow!("no records to pick for next step"))?;
 
                 let Some(authority_ns_domain) = authority_record.ns_domain() else {
-                    eprintln!("dead end!");
                     break;
                 };
 
@@ -112,7 +111,11 @@ impl Resolver {
 }
 
 /// Sends the message bytes over TCP and returns a result containing the response bytes
-fn send_udp_message(message: &[u8], socket: &UdpSocket, target: &str) -> anyhow::Result<Vec<u8>> {
+fn send_udp_message(
+    message: &[u8],
+    socket: &UdpSocket,
+    target: &SocketAddr,
+) -> anyhow::Result<Vec<u8>> {
     socket
         .send_to(message, target)
         .with_context(|| "couldn't send message")?;
