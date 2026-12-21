@@ -7,7 +7,7 @@
 //!
 //! [4.1. Messages Format](https://datatracker.ietf.org/doc/html/rfc1035#section-4.1)
 
-use anyhow::anyhow;
+use anyhow::{Context, anyhow};
 
 use crate::header::Header;
 use crate::question::Question;
@@ -118,7 +118,8 @@ impl TryFrom<&[u8]> for Message {
         let header = Header::from(header_bytes);
         let mut offset = 12;
 
-        let (question, n_question_bytes) = Question::parse(&value[offset..])?;
+        let (question, n_question_bytes) =
+            Question::parse(value, offset).context("couldn't parse question")?;
         offset += n_question_bytes;
 
         let answer_count = header.an_count as usize;
