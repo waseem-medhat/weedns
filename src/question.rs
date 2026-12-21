@@ -25,11 +25,13 @@ impl Question {
     }
 
     /// Parses the DNS question from the given byte slice
-    pub fn parse(bytes: &[u8]) -> anyhow::Result<(Self, usize)> {
-        let (domain, n_domain_bytes) = domain::decode(bytes, 0);
-        let query_type = RecordType::try_from([bytes[n_domain_bytes], bytes[n_domain_bytes + 1]])?;
-        let query_class =
-            RecordClass::try_from([bytes[n_domain_bytes + 2], bytes[n_domain_bytes + 3]])?;
+    pub fn parse(bytes: &[u8], offset: usize) -> anyhow::Result<(Self, usize)> {
+        let mut offset = offset;
+        let (domain, n_domain_bytes) = domain::decode(bytes, offset);
+        offset += n_domain_bytes;
+
+        let query_type = RecordType::try_from([bytes[offset], bytes[offset + 1]])?;
+        let query_class = RecordClass::try_from([bytes[offset + 2], bytes[offset + 3]])?;
 
         let question = Self {
             domain,
