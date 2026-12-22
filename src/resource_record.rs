@@ -73,7 +73,7 @@ impl Record {
         let data_len = u16::from_be_bytes([bytes[offset], bytes[offset + 1]]);
         offset += 2;
 
-        // data offset might be needed to domain names in NS records
+        // data offset might be needed to parse domain names in NS records
         let mut data_offset = offset;
         let data = bytes[offset..(offset + data_len as usize)].to_vec();
         offset += data_len as usize;

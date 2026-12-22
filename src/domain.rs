@@ -28,32 +28,45 @@ pub fn decode(bytes: &[u8], start_offset: usize) -> (String, usize) {
     const MASK_PTR_FLAG: u8 = 0b1100_0000;
     const MASK_PTR_VAL: u8 = 0b0011_1111;
 
-    let mut labels = Vec::new();
-
+    let mut labels = vec![];
     let mut offset = start_offset;
+
+    // We use these to keep track of how many bytes to advance after parsing.
+    // Should keep adding to `parse_offset` until a ptr is found.
+    let mut parse_offset = 0;
+    let mut found_ptr = false;
+
     while bytes[offset] != 0 {
         let is_ptr = (bytes[offset] & MASK_PTR_FLAG) == MASK_PTR_FLAG;
         if is_ptr {
-            let location_bytes = [bytes[offset] & MASK_PTR_VAL, bytes[offset + 1]];
-            offset = u16::from_be_bytes(location_bytes) as usize;
+            let next_offset_bytes = [bytes[offset] & MASK_PTR_VAL, bytes[offset + 1]];
+            offset = u16::from_be_bytes(next_offset_bytes) as usize;
+
+            if !found_ptr {
+                // This is the first ptr we find
+                parse_offset += 2;
+                found_ptr = true;
+            }
+            continue;
         }
 
         let label_len = bytes[offset];
         let label_bytes = bytes[(offset + 1)..=(offset + label_len as usize)].to_vec();
         let label = String::from_utf8(label_bytes).expect("encoded domain must be utf-8");
         labels.push(label);
-        offset += 1 + label_len as usize;
+        offset += label_len as usize + 1;
+        if !found_ptr {
+            parse_offset += label_len as usize + 1;
+        }
+    }
+
+    // Reached the terminator, add 1 to parse offset only if we didn't find a ptr
+    if !found_ptr {
+        parse_offset += 1;
     }
 
     let domain = labels.join(".");
-    let domain_starts_with_ptr = (bytes[start_offset] & MASK_PTR_FLAG) == MASK_PTR_FLAG;
-    let offset_diff = if domain_starts_with_ptr {
-        2
-    } else {
-        1 + labels.len() + labels.iter().map(String::len).sum::<usize>()
-    };
-
-    (domain, offset_diff)
+    (domain, parse_offset)
 }
 
 #[cfg(test)]
@@ -64,8 +77,10 @@ mod test {
     fn domain_encoding() {
         let domain = "dns.google.com";
         let expect = vec![
-            0x03, 0x64, 0x6e, 0x73, 0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x03, 0x63, 0x6f,
-            0x6d, 0x00,
+            0x03, 0x64, 0x6e, 0x73, // dns
+            0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, // google
+            0x03, 0x63, 0x6f, 0x6d, // com
+            0x00,
         ];
         assert_eq!(encode(domain), expect);
     }
@@ -73,12 +88,39 @@ mod test {
     #[test]
     fn domain_decoding() {
         let encoded = vec![
-            0x03, 0x64, 0x6e, 0x73, 0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x03, 0x63, 0x6f,
-            0x6d, 0x00,
+            0x03, 0x64, 0x6e, 0x73, // dns
+            0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, // google
+            0x03, 0x63, 0x6f, 0x6d, // com
+            0x00,
         ];
         let expect = String::from("dns.google.com");
         let (decoded, n_bytes) = decode(&encoded, 0);
         assert_eq!(decoded, expect);
         assert_eq!(n_bytes, encoded.len());
+    }
+
+    #[test]
+    fn domain_decoding_with_ptr() {
+        let encoded = vec![
+            0x7, 0x65, 0x78, 0x61, 0x6d, 0x70, 0x6c, 0x65, // example
+            0x3, 0x63, 0x6f, 0x6d, // com
+            0x0,  // terminator
+            0xa, 0x63, 0x6c, 0x6f, 0x75, 0x64, 0x66, 0x6c, 0x61, 0x72, 0x65, // cloudflare
+            0xc0, 0x8, // ptr->com
+        ];
+        let expect = String::from("example.com");
+        let (decoded, n_bytes) = decode(&encoded, 0);
+        assert_eq!(decoded, expect);
+        assert_eq!(n_bytes, 13);
+
+        let expect = String::from("com");
+        let (decoded, n_bytes) = decode(&encoded, 24);
+        assert_eq!(decoded, expect);
+        assert_eq!(n_bytes, 2);
+
+        let expect = String::from("cloudflare.com");
+        let (decoded, n_bytes) = decode(&encoded, 13);
+        assert_eq!(decoded, expect);
+        assert_eq!(n_bytes, 13);
     }
 }
