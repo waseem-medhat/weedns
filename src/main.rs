@@ -1,17 +1,9 @@
 //! Main entry point for `WeeDNS`
-mod domain;
-mod header;
-mod message;
-mod question;
-mod resolv_conf;
-mod resolver;
-mod resource_record;
 
 use std::net::SocketAddr;
 
 use clap::Parser;
-
-use crate::{resolver::Resolver, resource_record::RecordType};
+use weedns::{resolv_conf, resolver::Resolver, resource_record::RecordType};
 
 #[derive(Parser)]
 struct Args {

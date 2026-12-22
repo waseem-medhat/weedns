@@ -2,16 +2,20 @@
 //!
 //! The encoded form of a domain name consists of each domain label prepended by its length, and the
 //! whole encoded domain ends with a zero byte as a terminator making the total length equal to:
-//! domain length + number of labels + 1.
+//! label lengths + number of labels + 1.
 //!
 //! Reference:
 //!
 //! [3.1. Name space definitions](https://datatracker.ietf.org/doc/html/rfc1035#section-3.1)
 
 /// Encodes a domain in the format needed in the DNS message.
+///
+/// # Panics
+///
+/// The function `expect`s a `u8` length, i.e., at most 255 bytes.
+#[must_use]
 pub fn encode(domain: &str) -> Vec<u8> {
     let num_labels = 1 + bytecount::count(domain.as_bytes(), b'.');
-
     let mut encoded = Vec::with_capacity(domain.len() + num_labels + 1);
     for label in domain.split('.') {
         let label_len = u8::try_from(label.len()).expect("label length must fit a u8");
@@ -22,8 +26,13 @@ pub fn encode(domain: &str) -> Vec<u8> {
     encoded
 }
 
-/// Decodes a domain from the DNS question bytes, returning the decoded domain `String` and the
+/// Decodes a domain from the DNS message bytes, returning the decoded domain `String` and the
 /// number of bytes read.
+///
+/// # Panics
+///
+/// The function `expect`s the domain to be UTF-8 encoded.
+#[must_use]
 pub fn decode(bytes: &[u8], start_offset: usize) -> (String, usize) {
     const MASK_PTR_FLAG: u8 = 0b1100_0000;
     const MASK_PTR_VAL: u8 = 0b0011_1111;

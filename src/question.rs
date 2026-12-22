@@ -16,6 +16,8 @@ pub struct Question {
 }
 
 impl Question {
+    /// Constructs a new DNS question
+    #[must_use]
     pub fn new(domain: String, query_type: RecordType, query_class: RecordClass) -> Self {
         Self {
             domain,
@@ -25,6 +27,10 @@ impl Question {
     }
 
     /// Parses the DNS question from the given byte slice
+    ///
+    /// # Errors
+    ///
+    /// - Wrong or unsupported record type or record class bytes
     pub fn parse(bytes: &[u8], offset: usize) -> anyhow::Result<(Self, usize)> {
         let mut offset = offset;
         let (domain, n_domain_bytes) = domain::decode(bytes, offset);
@@ -42,14 +48,20 @@ impl Question {
         Ok((question, n_domain_bytes + 4))
     }
 
+    /// Gets the domain from the question
+    #[must_use]
     pub fn domain(&self) -> &String {
         &self.domain
     }
 
+    /// Gets the query type from the question
+    #[must_use]
     pub fn query_type(&self) -> &RecordType {
         &self.query_type
     }
 
+    /// Gets the query class from the question
+    #[must_use]
     pub fn query_class(&self) -> &RecordClass {
         &self.query_class
     }

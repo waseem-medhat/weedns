@@ -1,3 +1,4 @@
+//! Core resolver logic
 use std::{
     io::{Read, Write},
     net::{SocketAddr, TcpStream, UdpSocket},
@@ -23,6 +24,11 @@ enum ResolverConn {
 }
 
 impl Resolver {
+    /// Creates and configures a new resolver
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the TCP or UDP socket couldn't be created
     pub fn new(addr: SocketAddr, use_tcp: bool, trace: bool) -> anyhow::Result<Self> {
         if use_tcp {
             let stream = TcpStream::connect(addr).context("couldn't connect tcp")?;
@@ -42,6 +48,13 @@ impl Resolver {
         Ok(resolver)
     }
 
+    /// Runs the resolution for the given record inputs
+    ///
+    /// # Errors
+    ///
+    /// - TCP/UDP sending/receiving issues
+    /// - Parse errors
+    /// - Getting no records in a response while in trace mode
     pub fn resolve(
         &mut self,
         domain: &str,
@@ -110,7 +123,7 @@ impl Resolver {
     }
 }
 
-/// Sends the message bytes over TCP and returns a result containing the response bytes
+/// Sends the message bytes over UDP and returns a result containing the response bytes
 fn send_udp_message(
     message: &[u8],
     socket: &UdpSocket,

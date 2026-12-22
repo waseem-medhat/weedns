@@ -2,6 +2,7 @@
 use std::{fs, net::IpAddr};
 
 /// Gets nameserver addresses from `resolv.conf`
+#[must_use]
 pub fn from_resolv_conf() -> Vec<IpAddr> {
     match fs::read_to_string("/etc/resolv.conf") {
         Ok(content) => parse_resolv_conf(&content),
@@ -18,6 +19,7 @@ fn parse_resolv_conf(content: &str) -> Vec<IpAddr> {
 }
 
 /// Gets nameserver addresses from root hints
+#[must_use]
 pub fn from_named_root() -> Vec<IpAddr> {
     match fs::read_to_string("assets/named.root") {
         Ok(content) => parse_named_root(&content),

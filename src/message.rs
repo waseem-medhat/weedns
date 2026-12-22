@@ -20,6 +20,8 @@ pub struct Query {
 }
 
 impl Query {
+    /// Constructs a new DNS query
+    #[must_use]
     pub fn new(domain: &str, query_type: RecordType, recursion_desired: bool) -> Self {
         let id: u16 = rand::random();
         let header = Header {
@@ -68,22 +70,32 @@ pub struct Response {
 }
 
 impl Response {
+    /// Gets the response header
+    #[must_use]
     pub fn header(&self) -> &Header {
         &self.message.header
     }
 
+    /// Gets the question from the response
+    #[must_use]
     pub fn question(&self) -> &Question {
         &self.message.question
     }
 
+    /// Gets the answer records from the response
+    #[must_use]
     pub fn answer_records(&self) -> &[Record] {
         &self.message.answer_records
     }
 
+    /// Gets the authority records from the response
+    #[must_use]
     pub fn authority_records(&self) -> &[Record] {
         &self.message.authority_records
     }
 
+    /// Gets the additional records from the response
+    #[must_use]
     pub fn additional_records(&self) -> &[Record] {
         &self.message.additional_records
     }
