@@ -19,6 +19,7 @@ use crate::domain;
 pub enum Record {
     A(ARecord),
     Aaaa(AaaaRecord),
+    Cname(CnameRecord),
     Ns(NsRecord),
     Soa(SoaRecord),
 }
@@ -35,6 +36,13 @@ pub struct NsRecord {
     domain: String,
     ttl: u32,
     ns_domain: String,
+}
+
+#[derive(Debug)]
+pub struct CnameRecord {
+    domain: String,
+    cname: String,
+    ttl: u32,
 }
 
 #[derive(Debug)]
@@ -90,6 +98,11 @@ impl Record {
                 })
             }
 
+            (RecordType::Cname, RecordClass::In) => {
+                let (cname, _) = domain::decode(bytes, data_offset);
+                Self::Cname(CnameRecord { domain, cname, ttl })
+            }
+
             (RecordType::Aaaa, RecordClass::In) => {
                 if data_len != 16 {
                     return Err(anyhow!("got AAAA record with data length {data_len}"));
@@ -126,7 +139,7 @@ impl Record {
         match self {
             Record::A(ARecord { address, .. }) => Some(IpAddr::V4(*address)),
             Self::Aaaa(AaaaRecord { address, .. }) => Some(IpAddr::V6(*address)),
-            Self::Ns(_) | Self::Soa(_) => None,
+            Self::Ns(_) | Self::Soa(_) | Self::Cname(_) => None,
         }
     }
 
@@ -135,7 +148,8 @@ impl Record {
         match self {
             Record::A(ARecord { domain, .. })
             | Self::Aaaa(AaaaRecord { domain, .. })
-            | Self::Ns(NsRecord { domain, .. }) => domain,
+            | Self::Ns(NsRecord { domain, .. })
+            | Self::Cname(CnameRecord { domain, .. }) => domain,
             Record::Soa(SoaRecord { mname, .. }) => mname,
         }
     }
@@ -143,7 +157,7 @@ impl Record {
     /// Gets the name server domain name from the given record if it's NS
     pub fn ns_domain(&self) -> Option<&String> {
         match self {
-            Record::A(_) | Self::Aaaa(_) | Self::Soa(_) => None,
+            Record::A(_) | Self::Aaaa(_) | Self::Soa(_) | Self::Cname(_) => None,
             Self::Ns(NsRecord { ns_domain, .. }) => Some(ns_domain),
         }
     }
@@ -162,6 +176,9 @@ impl Display for Record {
                 address,
                 ttl,
             }) => write!(f, "{domain}\t{ttl}\tAAAA\t{address}"),
+            Record::Cname(CnameRecord { domain, cname, ttl }) => {
+                write!(f, "{domain}\t{ttl}\tCNAME\t{cname}")
+            }
             Record::Ns(NsRecord {
                 domain,
                 ns_domain,
@@ -185,6 +202,7 @@ impl Display for Record {
 pub enum RecordType {
     A = 1,
     Ns = 2,
+    Cname = 5,
     Soa = 6,
     Aaaa = 28,
 }
@@ -196,6 +214,7 @@ impl TryFrom<[u8; 2]> for RecordType {
         match value {
             [0, 1] => Ok(Self::A),
             [0, 2] => Ok(Self::Ns),
+            [0, 5] => Ok(Self::Cname),
             [0, 6] => Ok(Self::Soa),
             [0, 28] => Ok(Self::Aaaa),
             _ => Err(anyhow!(
@@ -217,6 +236,7 @@ impl Display for RecordType {
         let record_type_str = match self {
             Self::A => "A",
             Self::Ns => "NS",
+            Self::Cname => "CNAME",
             Self::Soa => "SOA",
             Self::Aaaa => "AAAA",
         };
