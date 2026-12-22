@@ -8,7 +8,7 @@ use std::{
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
 };
 
-use anyhow::anyhow;
+use anyhow::{Context, anyhow};
 use clap::ValueEnum;
 
 use crate::domain;
@@ -106,7 +106,8 @@ impl Record {
     pub fn from_bytes(bytes: &[u8], record_offset: usize) -> anyhow::Result<(Self, usize)> {
         let mut offset = record_offset;
 
-        let (domain, n_domain_bytes) = domain::decode(bytes, offset);
+        let (domain, n_domain_bytes) =
+            domain::decode(bytes, offset).context("couldn't decode domain")?;
         offset += n_domain_bytes;
 
         let record_type = RecordType::try_from([bytes[offset], bytes[offset + 1]])?;
@@ -142,7 +143,8 @@ impl Record {
             }
 
             (RecordType::Cname, RecordClass::In) => {
-                let (cname, _) = domain::decode(bytes, data_offset);
+                let (cname, _) =
+                    domain::decode(bytes, data_offset).context("couldn't decode domain")?;
                 Self::Cname(CnameRecord { domain, cname, ttl })
             }
 
@@ -159,14 +161,17 @@ impl Record {
             }
 
             (RecordType::Soa, RecordClass::In) => {
-                let (mname, mname_bytes) = domain::decode(bytes, data_offset);
+                let (mname, mname_bytes) =
+                    domain::decode(bytes, data_offset).context("couldn't decode domain")?;
                 data_offset += mname_bytes;
-                let (rname, _rname_bytes) = domain::decode(bytes, data_offset);
+                let (rname, _rname_bytes) =
+                    domain::decode(bytes, data_offset).context("couldn't decode domain")?;
                 Self::Soa(SoaRecord { mname, rname, ttl })
             }
 
             (RecordType::Ns, RecordClass::In) => {
-                let (ns_domain, _) = domain::decode(bytes, data_offset);
+                let (ns_domain, _) =
+                    domain::decode(bytes, data_offset).context("couldn't decode domain")?;
                 Self::Ns(NsRecord {
                     domain,
                     ttl,
