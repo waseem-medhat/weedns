@@ -3,7 +3,6 @@
 //! Reference:
 //!
 //! [4.1.3. Resource record format](https://datatracker.ietf.org/doc/html/rfc1035#autoid-43)
-
 use std::{
     fmt::Display,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
@@ -17,13 +16,27 @@ use crate::domain;
 /// A wrapper around the DNS resource record format to represent different types of records
 #[derive(Debug)]
 pub enum Record {
+    /// A record
     A(ARecord),
+
+    /// AAAA record
     Aaaa(AaaaRecord),
+
+    /// CNAME record
     Cname(CnameRecord),
+
+    /// NS record
     Ns(NsRecord),
+
+    /// SOA record
     Soa(SoaRecord),
 }
 
+/// Representation of an A record
+///
+/// # Reference
+///
+/// - [A RDATA format](https://datatracker.ietf.org/doc/html/rfc1035#section-3.4.1)
 #[derive(Debug)]
 pub struct ARecord {
     domain: String,
@@ -31,6 +44,11 @@ pub struct ARecord {
     address: Ipv4Addr,
 }
 
+/// Representation of an NS record
+///
+/// # Reference
+///
+/// - [NS RDATA format](https://datatracker.ietf.org/doc/html/rfc1035#section-3.3.11)
 #[derive(Debug)]
 pub struct NsRecord {
     domain: String,
@@ -38,6 +56,11 @@ pub struct NsRecord {
     ns_domain: String,
 }
 
+/// Representation of a CNAME record
+///
+/// # Reference
+///
+/// - [CNAME RDATA format](https://datatracker.ietf.org/doc/html/rfc1035#section-3.3.1)
 #[derive(Debug)]
 pub struct CnameRecord {
     domain: String,
@@ -45,6 +68,11 @@ pub struct CnameRecord {
     ttl: u32,
 }
 
+/// Representation of an AAAA record
+///
+/// # Reference
+///
+/// - [AAAA data format (RFC 3596)](https://datatracker.ietf.org/doc/html/rfc3596#section-2.2)
 #[derive(Debug)]
 pub struct AaaaRecord {
     domain: String,
@@ -52,6 +80,11 @@ pub struct AaaaRecord {
     address: Ipv6Addr,
 }
 
+/// Representation of a SOA record
+///
+/// # Reference
+///
+/// - [SOA RDATA format](https://datatracker.ietf.org/doc/html/rfc1035#section-3.3.13)
 #[derive(Debug)]
 pub struct SoaRecord {
     mname: String,
@@ -60,6 +93,16 @@ pub struct SoaRecord {
 }
 
 impl Record {
+    /// Parses a resource record from the given bytes
+    ///
+    /// # Errors
+    ///
+    /// - Unknown or unsupported record type/class
+    /// - An unexpected RDATA length when it's known to be fixed (e.g., 4 bytes in A records)
+    ///
+    /// # Panics
+    ///
+    /// The function `expect`s a 4-byte TTL
     pub fn from_bytes(bytes: &[u8], record_offset: usize) -> anyhow::Result<(Self, usize)> {
         let mut offset = record_offset;
 
@@ -135,6 +178,7 @@ impl Record {
     }
 
     /// Gets the IP address from the given record
+    #[must_use]
     pub fn ip(&self) -> Option<IpAddr> {
         match self {
             Record::A(ARecord { address, .. }) => Some(IpAddr::V4(*address)),
@@ -144,6 +188,7 @@ impl Record {
     }
 
     /// Gets the domain name from the given record
+    #[must_use]
     pub fn domain(&self) -> &String {
         match self {
             Record::A(ARecord { domain, .. })
@@ -155,6 +200,7 @@ impl Record {
     }
 
     /// Gets the name server domain name from the given record if it's NS
+    #[must_use]
     pub fn ns_domain(&self) -> Option<&String> {
         match self {
             Record::A(_) | Self::Aaaa(_) | Self::Soa(_) | Self::Cname(_) => None,
@@ -200,10 +246,19 @@ impl Display for Record {
 /// [3.2.2. TYPE values](https://datatracker.ietf.org/doc/html/rfc1035#section-3.2.2)
 #[derive(Clone, Debug, ValueEnum)]
 pub enum RecordType {
+    /// A record
     A = 1,
+
+    /// NS record
     Ns = 2,
+
+    /// CNAME record
     Cname = 5,
+
+    /// SOA record
     Soa = 6,
+
+    /// AAAA record
     Aaaa = 28,
 }
 
@@ -253,6 +308,7 @@ impl Display for RecordType {
 /// [3.2.4. CLASS values](https://datatracker.ietf.org/doc/html/rfc1035#section-3.2.4)
 #[derive(Clone, Debug)]
 pub enum RecordClass {
+    /// Internet
     In = 1,
 }
 
