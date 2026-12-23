@@ -99,10 +99,6 @@ impl Record {
     ///
     /// - Unknown or unsupported record type/class
     /// - An unexpected RDATA length when it's known to be fixed (e.g., 4 bytes in A records)
-    ///
-    /// # Panics
-    ///
-    /// The function `expect`s a 4-byte TTL
     pub fn from_bytes(bytes: &[u8], record_offset: usize) -> anyhow::Result<(Self, usize)> {
         let mut offset = record_offset;
 
@@ -118,7 +114,7 @@ impl Record {
 
         let ttl_bytes = bytes[offset..offset + 4]
             .as_array::<4>()
-            .expect("must find ttl bytes");
+            .context("ttl must be 4 bytes")?;
         let ttl = u32::from_be_bytes(*ttl_bytes);
         offset += 4;
 

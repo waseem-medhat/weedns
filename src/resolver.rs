@@ -62,7 +62,9 @@ impl Resolver {
     ) -> anyhow::Result<(Response, usize)> {
         let recursion_desired = !self.trace;
         let message = &Query::new(domain, record_type.clone(), recursion_desired);
-        let message_bytes: Vec<u8> = message.into();
+        let message_bytes: Vec<u8> = message
+            .try_into()
+            .context("couldn't encode message bytes")?;
 
         let resp_bytes = match &mut self.conn {
             ResolverConn::Tcp(stream) => send_tcp_message(&message_bytes, stream)?,

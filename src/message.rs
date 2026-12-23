@@ -57,9 +57,11 @@ impl Query {
     }
 }
 
-impl From<&Query> for Vec<u8> {
-    fn from(value: &Query) -> Self {
-        value.message().into()
+impl TryFrom<&Query> for Vec<u8> {
+    type Error = anyhow::Error;
+
+    fn try_from(value: &Query) -> anyhow::Result<Self> {
+        value.message().try_into()
     }
 }
 
@@ -179,16 +181,18 @@ impl TryFrom<&[u8]> for Message {
     }
 }
 
-impl From<&Message> for Vec<u8> {
-    fn from(value: &Message) -> Self {
+impl TryFrom<&Message> for Vec<u8> {
+    type Error = anyhow::Error;
+
+    fn try_from(value: &Message) -> anyhow::Result<Self> {
         let mut encoded = Self::with_capacity(96);
 
         let header_bytes: [u8; 12] = (&value.header).into();
         encoded.extend_from_slice(&header_bytes);
 
-        let mut question_bytes: Vec<u8> = (&value.question).into();
+        let mut question_bytes: Vec<u8> = (&value.question).try_into()?;
         encoded.append(&mut question_bytes);
-        encoded
+        Ok(encoded)
     }
 }
 
@@ -203,7 +207,9 @@ mod test {
             0x6e, 0x73, 0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00,
             0x00, 0x01, 0x00, 0x01,
         ];
-        let query: Vec<u8> = (&Query::new("dns.google.com", RecordType::A, true)).into();
+        let query: Vec<u8> = (&Query::new("dns.google.com", RecordType::A, true))
+            .try_into()
+            .unwrap();
         assert_eq!(query[2..], expect[2..]);
     }
 }
