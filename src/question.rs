@@ -70,16 +70,18 @@ impl Question {
     }
 }
 
-impl From<&Question> for Vec<u8> {
-    fn from(value: &Question) -> Self {
+impl TryFrom<&Question> for Vec<u8> {
+    type Error = anyhow::Error;
+
+    fn try_from(value: &Question) -> anyhow::Result<Self> {
         let mut encoded = Self::new();
-        encoded.append(&mut domain::encode(value.domain()).unwrap());
+        encoded.append(&mut domain::encode(value.domain()).context("couldn't encode domain")?);
 
         let query_type: [u8; 2] = value.query_type().into();
         encoded.extend_from_slice(&query_type);
 
         let query_class: [u8; 2] = value.query_class().into();
         encoded.extend_from_slice(&query_class);
-        encoded
+        Ok(encoded)
     }
 }
