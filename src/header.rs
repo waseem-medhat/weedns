@@ -48,8 +48,6 @@ pub struct Header {
     pub ar_count: u16,
 }
 
-impl Header {}
-
 impl From<&[u8; 12]> for Header {
     fn from(value: &[u8; 12]) -> Self {
         const MASK_QR: u8 = 0b1000_0000;
@@ -120,9 +118,8 @@ impl From<&Header> for [u8; 12] {
 mod test {
     use super::*;
 
-    #[test]
-    fn header_encoding() {
-        let header = &Header {
+    fn test_header() -> Header {
+        Header {
             id: 0x16,
             is_response: false,
             response_code: 0,
@@ -135,33 +132,27 @@ mod test {
             an_count: 0,
             ns_count: 0,
             ar_count: 0,
-        };
-        let expect: [u8; 12] = [
+        }
+    }
+
+    fn test_header_bytes() -> [u8; 12] {
+        [
             0x00, 0x16, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        ];
+        ]
+    }
+
+    #[test]
+    fn header_encoding() {
+        let header = &test_header();
+        let expect: [u8; 12] = test_header_bytes();
         let got: [u8; 12] = header.into();
         assert_eq!(expect, got);
     }
 
     #[test]
     fn header_decoding() {
-        let header_bytes = [
-            0x00, 0x16, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        ];
-        let expect = Header {
-            id: 0x16,
-            is_response: false,
-            response_code: 0,
-            is_authoritative: false,
-            opcode: 0,
-            is_truncated: false,
-            recursion_desired: true,
-            recursion_available: false,
-            qd_count: 1,
-            an_count: 0,
-            ns_count: 0,
-            ar_count: 0,
-        };
+        let header_bytes = test_header_bytes();
+        let expect = test_header();
         let got = Header::from(&header_bytes);
         assert_eq!(expect, got);
     }
